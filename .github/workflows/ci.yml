@@ -33,8 +33,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-          cache: pip
-          cache-dependency-path: requirements.txt
       # pytest renvoie le code 5 s'il ne trouve aucun test : on ne lance donc
       # pytest que si tests/ contient au moins un fichier test_*.py.
       - name: Détecter les tests
