@@ -1,10 +1,17 @@
 name: CI
 
-# Squelette minimal, à étoffer quand le code arrive (pytest, dbt build, déploiement...).
 on:
   pull_request:
   push:
     branches: [main]
+
+# Annule les runs obsolètes d'une même branche / PR
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   lint:
@@ -18,6 +25,32 @@ jobs:
       - run: pip install ruff
       - run: ruff check .
 
+  tests:
+    name: Tests Python (pytest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      # pytest renvoie le code 5 s'il ne trouve aucun test : on ne lance donc
+      # pytest que si tests/ contient au moins un fichier test_*.py.
+      - name: Détecter les tests
+        id: detect
+        run: |
+          if find tests -name 'test_*.py' -o -name '*_test.py' | grep -q .; then
+            echo "has_tests=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_tests=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Aucun test dans tests/ : pytest ignoré."
+          fi
+      - name: Installer les dépendances
+        if: steps.detect.outputs.has_tests == 'true'
+        run: pip install -r requirements.txt
+      - name: pytest
+        if: steps.detect.outputs.has_tests == 'true'
+        run: pytest -q
+
   compose:
     name: Validation docker-compose
     runs-on: ubuntu-latest
@@ -26,7 +59,7 @@ jobs:
       - run: cp .env.example .env
       - run: docker compose --profile airflow config -q
 
-  dbt:
+  dbt-parse:
     name: dbt parse (compilation sans connexion)
     runs-on: ubuntu-latest
     env:
@@ -38,5 +71,46 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+          cache: pip
       - run: pip install "dbt-snowflake>=1.8,<1.10"
       - run: dbt parse --project-dir dbt --profiles-dir dbt
+
+  dbt-build:
+    name: dbt build (Snowflake, main uniquement)
+    # Uniquement sur main (jamais sur les PR, donc jamais depuis un fork avec accès aux secrets)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [lint, tests, dbt-parse]
+    runs-on: ubuntu-latest
+    env:
+      SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+      SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_USER }}
+      SNOWFLAKE_PASSWORD: ${{ secrets.SNOWFLAKE_PASSWORD }}
+      SNOWFLAKE_ROLE: ${{ secrets.SNOWFLAKE_ROLE || 'TRANSFORMER' }}
+      SNOWFLAKE_WAREHOUSE: ${{ secrets.SNOWFLAKE_WAREHOUSE || 'WH_TELECOM' }}
+      SNOWFLAKE_DATABASE: ${{ secrets.SNOWFLAKE_DATABASE || 'TELECOM_CHURN' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Vérifier la présence des secrets
+        id: secrets
+        run: |
+          missing=""
+          for v in SNOWFLAKE_ACCOUNT SNOWFLAKE_USER SNOWFLAKE_PASSWORD; do
+            [ -z "${!v}" ] && missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::dbt build ignoré, secrets GitHub manquants :$missing"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-python@v5
+        if: steps.secrets.outputs.ready == 'true'
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Installer dbt
+        if: steps.secrets.outputs.ready == 'true'
+        run: pip install "dbt-snowflake>=1.8,<1.10"
+      - name: dbt build
+        if: steps.secrets.outputs.ready == 'true'
+        run: dbt build --project-dir dbt --profiles-dir dbt
