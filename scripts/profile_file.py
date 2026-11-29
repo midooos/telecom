@@ -8,7 +8,6 @@ au-delà de 3 lignes d'exemple : vérifie qu'elles ne contiennent pas de donnée
 """
 import argparse
 import csv
-import re
 import sys
 from pathlib import Path
 
