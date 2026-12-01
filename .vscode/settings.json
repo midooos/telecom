@@ -10,9 +10,15 @@
   "editor.formatOnSave": true,
   "[python]": {
     "editor.defaultFormatter": "charliermarsh.ruff",
-    "editor.codeActionsOnSave": { "source.fixAll": "explicit", "source.organizeImports": "explicit" }
+    "editor.codeActionsOnSave": {
+      "source.fixAll": "explicit",
+      "source.organizeImports": "explicit"
+    }
   },
-  "[yaml]": { "editor.defaultFormatter": "redhat.vscode-yaml", "editor.tabSize": 2 },
+  "[yaml]": {
+    "editor.defaultFormatter": "redhat.vscode-yaml",
+    "editor.tabSize": 2
+  },
   "[json]": { "editor.tabSize": 2 },
 
   "dbt.dbtProjectDirectory": "dbt",
@@ -26,5 +32,6 @@
   "files.associations": {
     "docker-compose*.yml": "dockercompose",
     "*.env.example": "dotenv"
-  }
+  },
+  "python-envs.defaultEnvManager": "ms-python.python:system"
 }
