@@ -174,3 +174,9 @@ Aucune : 0 cellule vide ou « NULL » sur les 7 colonnes.
 | 05/2026 | 55 321 | 50 000 |
 
 Nombre de mois d'activité par client : 5 mois pour 36 436 clients, 4 mois pour 5 797, 3 mois pour 3 829, 2 mois pour 2 801, 1 mois pour 1 137.
+
+### Points d'attention
+- Les 50 000 clients sont tous présents en 05/2026 : les clients partis avant mai n'apparaissent pas dans le fichier.
+- Le bonus des recharges Data semble exprimé dans une autre unité que les montants (hypothèse, à confirmer).
+- Le nom d'une offre contient un `?` à la place d'un caractère (« BIG BONUS L?Etoile Mobile ») : problème d'accent ou d'apostrophe dans la source.
+- Le fichier est à agréger au niveau client avant de construire la table d'apprentissage.
