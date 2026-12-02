@@ -1,0 +1,22 @@
+{
+  "name": "telecom-connector",
+  "config": {
+    "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+    "tasks.max": "1",
+    "database.hostname": "source-db",
+    "database.port": "5432",
+    "database.user": "POSTGRES_USER",
+    "database.password": "POSTGRES_PASSWORD",
+    "database.dbname": "POSTGRES_DB",
+    "topic.prefix": "telecom",
+    "plugin.name": "pgoutput",
+    "slot.name": "telecom_churn_slot",
+    "publication.name": "telecom_churn_publication",
+    "publication.autocreate.mode": "filtered",
+    "table.include.list": "public.data_parc,public.data_data,public.data_activation,public.data_refill,public.data_trafic",
+    "snapshot.mode": "initial",
+    "tombstones.on.delete": "true",
+    "decimal.handling.mode": "precise",
+    "time.precision.mode": "adaptive_time_microseconds"
+  }
+}
