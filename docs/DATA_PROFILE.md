@@ -122,30 +122,55 @@
 
 ## DATA_Refill_M05.txt
 
-- Séparateur : `|`
-- Dimensions : 247 977 lignes et 7 colonnes
-- Colonnes : `MOIS_YEAR`, `CONTRAT_CLIENT`, `OFFRE_COMMERCIAL`, `TYPE_RECHARGE`, `NBR_RECHARGE`, `MONTANT_RECHARGE`, `MONTANT_BONUS_RECHARGE`
-- Période couverte (`MOIS_YEAR`, format `mm/aaaa`) : janvier à mai 2026
-  - 01/2026 : 48 332 lignes
-  - 02/2026 : 47 701 lignes
-  - 03/2026 : 48 657 lignes
-  - 04/2026 : 47 966 lignes
-  - 05/2026 : 55 321 lignes
-- Contrats distincts : 50 000 au total; par mois : 43 482, 43 365, 43 728, 43 019 et 50 000, de janvier à mai respectivement.
-- Valeurs manquantes : aucune dans les 7 colonnes
-- Doublons de lignes : 0; doublons sur la clé `CONTRAT_CLIENT`, `MOIS_YEAR`, `OFFRE_COMMERCIAL`, `TYPE_RECHARGE` : 0
-- Cardinalités : 67 offres distinctes et 5 types de recharge
-  - `Recharge Scratch` : 214 270
-  - `Injection de solde` : 14 107
-  - `Recharge electronique` : 12 869
-  - `Recharge eVoucher` : 3 461
-  - `Recharge electronique Data` : 3 270
-- Statistiques numériques :
+Chiffres recalculables avec [notebooks/05_explore_data_refill.ipynb](../notebooks/05_explore_data_refill.ipynb).
 
-| Colonne | Somme | Moyenne | Minimum | Médiane | Maximum |
-|---|---:|---:|---:|---:|---:|
-| `NBR_RECHARGE` | 2 780 119 | 11,21 | 1 | 6 | 438 |
-| `MONTANT_RECHARGE` | 3 262 335,359 | 13,16 | 0 | 10 | 1 118 |
-| `MONTANT_BONUS_RECHARGE` | 66 612 614,945 | 268,62 | -245 | 53,7 | 78 643,2 |
+### Vue d'ensemble
+- **Volumétrie** : 247 977 lignes × 7 colonnes (15,6 Mo), 50 000 clients distincts (`CONTRAT_CLIENT`)
+- **Format** : séparateur `|`, 1ʳᵉ ligne = en-tête, encodage UTF-8 (sans BOM), fins de ligne Windows (CRLF)
+- **Période couverte** : 01/2026 à 05/2026 (5 mois)
+- **Granularité** : une ligne par client × mois × offre × type de recharge (combinaison unique sur toutes les lignes). Un client a donc plusieurs lignes : 223 594 couples client × mois pour 247 977 lignes, entre 1 et 17 lignes par client (médiane 5).
+- **Clé de jointure** : `CONTRAT_CLIENT`, au format `CC_` + 8 chiffres (242 247 lignes) ou `CC_` + 7 chiffres (5 730 lignes). À confirmer dans les autres fichiers (même format, même longueur).
 
-- Contrôles métier : 11 432 bonus négatifs, 2 434 bonus supérieurs à 5 000 et 718 recharges de montant nul. À clarifier avec l'équipe métier avant de les traiter comme anomalies.
+### Colonnes
+| Colonne | Type | Distincts | Contenu |
+|---|---|---:|---|
+| MOIS_YEAR | texte `MM/AAAA` | 5 | mois de la recharge (pas de jour) |
+| CONTRAT_CLIENT | texte | 50 000 | identifiant client |
+| OFFRE_COMMERCIAL | texte | 67 | offre commerciale ; 241 880 lignes commencent par `PRE -`, les 17 autres offres (6 097 lignes) sont du type Forfait, Corporate, Pack, BIG BONUS, OPTICA, Hayya… |
+| TYPE_RECHARGE | texte | 5 | Recharge Scratch (214 270) · Injection de solde (14 107) · Recharge electronique (12 869) · Recharge eVoucher (3 461) · Recharge electronique Data (3 270) |
+| NBR_RECHARGE | entier | 201 | min 1 · médiane 6 · max 438 |
+| MONTANT_RECHARGE | décimal (point) | 924 | min 0 · médiane 10 · max 1 118 |
+| MONTANT_BONUS_RECHARGE | décimal (point) | 8 798 | min -245 · médiane 53,7 · max 78 643,2 |
+
+### Formats de date
+Une seule colonne temporelle, `MOIS_YEAR`, en texte `MM/AAAA` (valide sur toutes les lignes). Il n'y a pas de date au jour près. À convertir en date (1er du mois) pour les calculs.
+
+### Valeurs manquantes
+Aucune : 0 cellule vide ou « NULL » sur les 7 colonnes.
+
+### Doublons
+- 0 ligne entièrement identique.
+- La clé client × mois × offre × type est unique.
+- 116 lignes partagent le même client, mois et type avec une offre différente ; 263 clients ont plus d'une offre dans le fichier.
+
+### Valeurs extrêmes
+| Colonne | Médiane | 99ᵉ percentile | Max |
+|---|---:|---:|---:|
+| NBR_RECHARGE | 6 | 71 | 438 |
+| MONTANT_RECHARGE | 10 | 71 | 1 118 |
+| MONTANT_BONUS_RECHARGE | 53,7 | 4 194,3 | 78 643,2 |
+
+- `MONTANT_RECHARGE` : 718 lignes à 0 alors que `NBR_RECHARGE` ≥ 1.
+- `MONTANT_BONUS_RECHARGE` : 11 432 valeurs négatives (4,6 %, jusqu'à -245), 55 412 valeurs à 0 (22,3 %), 2 434 valeurs supérieures à 5 000, dont 2 330 pour « Recharge electronique Data ». Le bonus médian de ce type est de 13 107,2, contre 65,6 pour « Recharge Scratch » : la colonne semble mélanger des unités (hypothèse à confirmer).
+- La valeur maximale (78 643,2) apparaît sur 3 lignes, une en 01/2026, une en 02/2026 et une en 03/2026.
+
+### Couverture par mois
+| Mois | Lignes | Clients |
+|---|---:|---:|
+| 01/2026 | 48 332 | 43 482 |
+| 02/2026 | 47 701 | 43 365 |
+| 03/2026 | 48 657 | 43 728 |
+| 04/2026 | 47 966 | 43 019 |
+| 05/2026 | 55 321 | 50 000 |
+
+Nombre de mois d'activité par client : 5 mois pour 36 436 clients, 4 mois pour 5 797, 3 mois pour 3 829, 2 mois pour 2 801, 1 mois pour 1 137.
