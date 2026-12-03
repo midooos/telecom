@@ -1,0 +1,234 @@
+version: 2
+
+models:
+  - name: dim_client
+    description: Dimension client incluant les contrats référencés par les faits.
+    columns:
+      - name: client_key
+        description: Clé déterministe du contrat.
+        tests:
+          - not_null
+          - unique
+      - name: contract_client
+        description: Identifiant source du contrat.
+        tests:
+          - not_null
+          - unique
+      - name: commercial_offer
+        description: Dernière offre commerciale du client, NULL si le contrat n'est pas dans PARC.
+      - name: customer_segment
+        description: Segment du client, NULL si le contrat n'est pas dans PARC.
+      - name: activation_timestamp
+        description: Date d'activation du contrat.
+      - name: status
+        description: Statut courant du contrat, A, S ou D.
+      - name: last_activation_month
+        description: Mois de la dernière activation USSD observée.
+      - name: last_activation_offer
+        description: Offre de la dernière activation USSD observée.
+      - name: last_ussd_service_code
+        description: Code du dernier service USSD observé.
+      - name: last_ussd_service
+        description: Dernier service USSD observé.
+      - name: last_ussd_option
+        description: Dernière option USSD observée.
+      - name: last_activation_count
+        description: Nombre d'activations de l'événement USSD le plus récent.
+      - name: last_activation_cost
+        description: Coût de l'événement USSD le plus récent.
+  - name: dim_offre
+    description: Dimension des libellés d'offre observés dans les cinq jeux de données.
+    columns:
+      - name: offer_key
+        description: Clé déterministe du libellé d'offre.
+        tests:
+          - not_null
+          - unique
+      - name: offer_name
+        description: Libellé de l'offre tel que fourni par la source.
+        tests:
+          - not_null
+          - unique
+  - name: dim_temps
+    description: Dimension des mois observés dans les faits et activations.
+    columns:
+      - name: month_date
+        description: Premier jour du mois.
+        tests:
+          - not_null
+          - unique
+      - name: year_number
+        description: Année calendaire du mois.
+      - name: month_number
+        description: Numéro du mois calendaire.
+      - name: month_name
+        description: Nom anglais du mois fourni par Snowflake.
+      - name: quarter_number
+        description: Trimestre calendaire du mois.
+  - name: fct_data_usage
+    description: Faits de consommation télécom par ligne source.
+    columns:
+      - name: source_id
+        description: Identifiant source de l'événement.
+        tests:
+          - not_null
+          - unique
+      - name: client_key
+        description: Référence à la dimension client.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_client')
+                field: client_key
+      - name: month_date
+        description: Référence au mois de consommation.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_temps')
+                field: month_date
+      - name: offer_key
+        description: Référence à la dimension offre.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_offre')
+                field: offer_key
+      - name: traffic_type
+        description: Code ou libellé de type de trafic source.
+      - name: taxation
+        description: Taxation source.
+      - name: call_network
+        description: Réseau d'appel source.
+      - name: unit_count
+        description: Nombre d'unités consommées.
+      - name: volume
+        description: Volume source, unité à confirmer.
+      - name: total_cost
+        description: Coût total source.
+  - name: fct_refills
+    description: Faits de recharge par ligne source.
+    columns:
+      - name: source_id
+        description: Identifiant source de l'événement.
+        tests:
+          - not_null
+          - unique
+      - name: client_key
+        description: Référence à la dimension client.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_client')
+                field: client_key
+      - name: offer_key
+        description: Référence à la dimension offre.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_offre')
+                field: offer_key
+      - name: month_date
+        description: Mois de recharge.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_temps')
+                field: month_date
+      - name: refill_type
+        description: Type source de recharge.
+      - name: refill_count
+        description: Nombre de recharges.
+      - name: refill_amount
+        description: Montant source des recharges.
+      - name: refill_bonus_amount
+        description: Montant du bonus source, unité à confirmer.
+  - name: fct_traffic
+    description: Faits de trafic par ligne source.
+    columns:
+      - name: source_id
+        description: Identifiant source de l'événement.
+        tests:
+          - not_null
+          - unique
+      - name: client_key
+        description: Référence à la dimension client.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_client')
+                field: client_key
+      - name: offer_key
+        description: Référence à la dimension offre.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_offre')
+                field: offer_key
+      - name: month_date
+        description: Mois de trafic.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_temps')
+                field: month_date
+      - name: traffic_type_code
+        description: Code source du type de trafic.
+      - name: taxation
+        description: Taxation source.
+      - name: call_network
+        description: Réseau d'appel source.
+      - name: traffic_destination
+        description: Destination source.
+      - name: call_count
+        description: Nombre d'appels ou d'événements.
+      - name: call_duration
+        description: Durée d'appel, NULL si absente à la source.
+      - name: total_cost
+        description: Coût TTC source.
+  - name: mart_monthly_usage
+    description: Vue des mesures et coûts mensuels par jeu de données.
+    columns:
+      - name: month_date
+        description: Mois de l'agrégat.
+      - name: dataset
+        description: Jeu de données à l'origine des mesures.
+      - name: total_units
+        description: Nombre d'unités, recharges ou appels selon la source.
+      - name: total_volume
+        description: Volume source; NULL quand non applicable.
+      - name: total_cost
+        description: Coût ou montant de recharge agrégé.
+  - name: mart_segment_monthly
+    description: Vue mensuelle des consommations et coûts par segment client.
+    columns:
+      - name: month_date
+        description: Mois de consommation.
+      - name: customer_segment
+        description: Segment issu de PARC; NULL si le contrat n'a pas de ligne PARC.
+      - name: total_units
+        description: Nombre d'unités consommées.
+      - name: total_volume
+        description: Volume consommé dans l'unité source.
+      - name: total_cost
+        description: Coût total source agrégé.
+  - name: mart_offer_monthly
+    description: Vue mensuelle des montants agrégés par offre et jeu de données.
+    columns:
+      - name: month_date
+        description: Mois de l'agrégat.
+      - name: offer_name
+        description: Libellé d'offre fourni par la source.
+      - name: dataset
+        description: Jeu de données à l'origine du montant.
+      - name: total_cost
+        description: Montant agrégé pour le mois, l'offre et la source.

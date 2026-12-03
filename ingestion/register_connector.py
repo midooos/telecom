@@ -5,6 +5,7 @@ import logging
 import os
 import time
 from pathlib import Path
+from urllib.error import HTTPError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
@@ -52,7 +53,17 @@ def wait_for_running(base_url, name):
     status_url = f"{base_url}/connectors/{quote(name, safe='')}/status"
 
     while time.monotonic() < deadline:
-        status = request_json(status_url)
+        try:
+            status = request_json(status_url)
+        except HTTPError as error:
+            if error.code != 404:
+                raise
+            LOGGER.info(
+                "Connecteur %s pas encore visible dans l'API; nouvelle tentative.",
+                name,
+            )
+            time.sleep(2)
+            continue
         connector_state = status.get("connector", {}).get("state")
         task_states = [task.get("state") for task in status.get("tasks", [])]
         if connector_state == "FAILED" or "FAILED" in task_states:

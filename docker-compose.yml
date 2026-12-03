@@ -2,10 +2,10 @@ name: telecom-churn
 
 # ---------------------------------------------------------------------------
 # Infrastructure locale uniquement (aucune logique métier ici) :
-#   Postgres (source) -> Kafka + Debezium (CDC) -> MinIO (S3 local)
+#   Postgres (source) -> Kafka + Debezium (CDC) -> S3Mock (local S3 API)
 # Airflow est dans le profil "airflow" (plus lourd) :
 #   docker compose --profile airflow up -d
-# Le consumer Kafka -> S3 sera ajouté par M2 (nouveau service dans ce fichier).
+# Le consumer Kafka -> S3 est fourni par le service kafka-to-s3.
 # Snowflake, dbt et Power BI sont dans le cloud ou sur votre PC : voir README.
 # ---------------------------------------------------------------------------
 
@@ -23,6 +23,7 @@ x-airflow-common: &airflow-common
   volumes:
     - ./airflow/dags:/opt/airflow/dags
     - ./dbt:/opt/airflow/dbt
+    - ./snowflake:/opt/airflow/snowflake:ro
     - airflow-logs:/opt/airflow/logs
 
 services:
@@ -113,28 +114,24 @@ services:
       KAFKA_CLUSTERS_0_KAFKACONNECT_0_NAME: debezium
       KAFKA_CLUSTERS_0_KAFKACONNECT_0_ADDRESS: http://connect:8083
 
-  # ----------------------------- Data storage (S3 / MinIO) -----------------
-  minio:
-    image: minio/minio:latest
-    container_name: minio
-    command: server /data --console-address ":9001"
-    env_file: .env
+  # ----------------------------- Data storage (S3Mock) ---------------------
+  s3mock:
+    image: adobe/s3mock:latest
+    container_name: s3mock
+    environment:
+      COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: ${S3_BUCKET:-telecom-datalake}
+      COM_ADOBE_TESTING_S3MOCK_STORE_ROOT: /s3mockroot
+      COM_ADOBE_TESTING_S3MOCK_STORE_RETAIN_FILES_ON_EXIT: "true"
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "9090:9090"
     volumes:
-      - minio-data:/data
-
-  minio-init:
-    image: minio/mc:latest
-    depends_on:
-      - minio
-    env_file: .env
-    entrypoint: >
-      /bin/sh -c "
-      until mc alias set local http://minio:9000 $${MINIO_ROOT_USER} $${MINIO_ROOT_PASSWORD}; do sleep 2; done;
-      mc mb --ignore-existing local/$${S3_BUCKET};
-      exit 0;"
+      - s3mock-data:/s3mockroot
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:9090/favicon.ico"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
 
   # ----------------------------- Ingestion (Kafka -> S3) ------------------
   kafka-to-s3:
@@ -145,12 +142,12 @@ services:
     env_file: .env
     environment:
       KAFKA_BOOTSTRAP: kafka:9092
-      S3_ENDPOINT_URL: http://minio:9000
+      S3_ENDPOINT_URL: http://s3mock:9090
     depends_on:
       kafka:
         condition: service_healthy
-      minio-init:
-        condition: service_completed_successfully
+      s3mock:
+        condition: service_healthy
     restart: unless-stopped
 
   # ----------------------------- Orchestration (Airflow) -------------------
@@ -201,6 +198,6 @@ services:
 
 volumes:
   source-db-data:
-  minio-data:
+  s3mock-data:
   airflow-db-data:
   airflow-logs:

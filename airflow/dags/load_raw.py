@@ -1,20 +1,34 @@
-"""Vérifie la connexion Snowflake et les tables RAW."""
+"""Charge les fichiers JSON Debezium des cinq tables RAW dans Snowflake."""
 
 import os
+import re
+from pathlib import Path
 
 import snowflake.connector
 
-RAW_TABLES = (
-    "RAW_PARC",
-    "RAW_DATA",
-    "RAW_REFILL",
-    "RAW_TRAFIC",
-    "RAW_ACTIVATION",
+COPY_STATEMENTS = re.compile(
+    r"(?im)^\s*COPY\s+INTO\b.*?;\s*",
+    re.DOTALL,
 )
+SQL_FILE = Path("/opt/airflow/snowflake/03_raw_tables.sql")
+
+
+def load_copy_statements():
+    """Extrait les COPY INTO du script RAW sans exécuter son DDL."""
+    if not SQL_FILE.is_file():
+        raise FileNotFoundError(f"Script RAW introuvable : {SQL_FILE}")
+    script = SQL_FILE.read_text(encoding="utf-8")
+    statements = [match.strip().rstrip(";") for match in COPY_STATEMENTS.findall(script)]
+    if len(statements) != 5:
+        raise RuntimeError(
+            f"Cinq instructions COPY INTO attendues dans {SQL_FILE}, trouvées : "
+            f"{len(statements)}"
+        )
+    return statements
 
 
 def main():
-    """Compte les lignes RAW avant l'ajout du chargement COPY INTO."""
+    """Exécute le chargement COPY INTO des cinq tables RAW."""
     required_variables = (
         "SNOWFLAKE_ACCOUNT",
         "SNOWFLAKE_USER",
@@ -40,13 +54,10 @@ def main():
     try:
         cursor = connection.cursor()
         try:
-            for table in RAW_TABLES:
-                # TODO : remplacer le comptage par COPY INTO selon le format Kafka vers S3.
-                cursor.execute(f"SELECT COUNT(*) FROM {table}")
-                result = cursor.fetchone()
-                if result is None:
-                    raise RuntimeError(f"Aucun résultat pour {table}")
-                print(f"{table}: {result[0]} lignes")
+            for statement in load_copy_statements():
+                cursor.execute(statement)
+                result = cursor.fetchall()
+                print(f"COPY terminé : {result}")
         finally:
             cursor.close()
     finally:

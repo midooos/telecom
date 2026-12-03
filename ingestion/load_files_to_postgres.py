@@ -181,8 +181,18 @@ def prepare_chunk(chunk, filename, columns, date_columns, integer_columns, decim
 
     converted_columns = set(date_columns + integer_columns + decimal_columns)
     for column in set(columns) - converted_columns:
-        chunk[column] = chunk[column].map(lambda value: value or None)
+        chunk[column] = chunk[column].map(
+            lambda value: None if pd.isna(value) or value == "" else value
+        )
     return chunk
+
+
+def to_postgres_rows(chunk):
+    """Remplace les valeurs manquantes pandas par des NULL Python."""
+    return [
+        tuple(None if pd.isna(value) else value for value in row)
+        for row in chunk.itertuples(index=False, name=None)
+    ]
 
 
 def load_table(cursor, spec):
@@ -206,7 +216,7 @@ def load_table(cursor, spec):
         if tuple(chunk.columns) != columns:
             raise ValueError(f"{filename}: en-tête différent du schéma attendu")
         prepare_chunk(chunk, filename, columns, dates, integers, decimals)
-        rows = list(chunk.itertuples(index=False, name=None))
+        rows = to_postgres_rows(chunk)
         execute_values(cursor, statement, rows, page_size=1_000)
         loaded += len(rows)
 

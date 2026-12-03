@@ -19,7 +19,7 @@ Postgres ─► Debezium+Kafka ─► S3 ─► Snowflake: RAW ─► CLEANED �
 | **Git** + compte **GitHub** | |
 | **Power BI Desktop** | Windows uniquement |
 | **Snowflake** (essai 30 jours) | à créer quand vous arrivez à la couche warehouse |
-| **AWS** (offre gratuite) | vrai bucket S3 pour Snowflake (Snowflake ne lit pas le MinIO local) |
+| **AWS** (offre gratuite) | vrai bucket S3 pour Snowflake (Snowflake ne lit pas S3Mock) |
 
 ## 2. Installation (chaque membre)
 
@@ -36,7 +36,7 @@ Puis dans VS Code : **Fichier → Ouvrir le dossier**, **Python: Select Interpre
 ## 3. Démarrer l'infrastructure
 
 ```bash
-docker compose up -d                              # Postgres, Kafka, Debezium, MinIO (~1 min : docker compose ps)
+docker compose up -d                              # Postgres, Kafka, Debezium, S3Mock
 docker compose --profile airflow up -d --build    # + Airflow (plus lourd)
 docker compose --profile airflow down             # tout arrêter  (down -v : repartir de zéro)
 ```
@@ -48,13 +48,15 @@ Sous Windows sans `make` : **Ctrl+Shift+P → Tasks: Run Task**. Avec `make` : `
 | Kafka (depuis votre PC) | `localhost:29092` | — |
 | Debezium Connect | http://localhost:8083 | — |
 | Kafka UI | http://localhost:8088 | — |
-| MinIO (S3 local) | http://localhost:9001 | `minioadmin` / `minioadmin` |
+| S3Mock (API S3 locale) | http://localhost:9090 | identifiants AWS de test dans `.env` |
 | Airflow | http://localhost:8081 | `admin` / `admin` |
 
-Le bucket MinIO `telecom-datalake` est créé automatiquement. Dans le conteneur Debezium, la base s'appelle `source-db:5432` (et non `localhost:5433`).
+Le bucket S3Mock `telecom-datalake` est créé automatiquement; il n'y a pas de
+console Web. Dans le conteneur Debezium, la base s'appelle `source-db:5432`
+(et non `localhost:5433`).
 
 ## 4. Configuration déjà en place
-- **`docker-compose.yml`** : infrastructure ci-dessus. Le consumer Kafka → S3 est à ajouter comme nouveau service.
+- **`docker-compose.yml`** : infrastructure ci-dessus, avec consumer Kafka → S3 (service `kafka-to-s3`).
 - **`.env.example`** : toutes les variables (Postgres, Kafka, S3, Snowflake). Jamais commité une fois copié en `.env`.
 - **`requirements.txt`** : pandas, scikit-learn, Jupyter, dbt-Snowflake, connecteurs Postgres/Kafka/S3/Snowflake.
 - **`dbt/dbt_project.yml` + `profiles.yml`** : `models/silver` → schéma `CLEANED`, `models/gold` → schéma `BUSINESS` ; connexion Snowflake lue dans `.env`. Pour que les schémas portent exactement ces noms, il faudra ajouter la macro dbt `generate_schema_name` dans `dbt/macros/`.

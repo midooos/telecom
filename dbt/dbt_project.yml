@@ -8,8 +8,7 @@ macro-paths: ["macros"]
 test-paths: ["tests"]
 clean-targets: ["target", "dbt_packages"]
 
-# Couches du schéma : models/silver -> schéma CLEANED, models/gold -> schéma BUSINESS.
-# Les modèles (SQL) sont à écrire par M3 (et M4 pour les variables du modèle de churn).
+# Couches du schéma : silver -> CLEANED et gold -> BUSINESS.
 models:
   telecom_churn:
     silver:
