@@ -1,10 +1,10 @@
 """Scoring churn local et écriture Snowflake optionnelle."""
 
 import argparse
-from datetime import date
 import os
-from pathlib import Path
 import sys
+from datetime import date
+from pathlib import Path
 
 import joblib
 import numpy as np
