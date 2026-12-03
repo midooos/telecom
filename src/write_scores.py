@@ -158,7 +158,16 @@ def ecrire_snowflake(
     environ: dict[str, str] | None = None,
 ) -> int:
     """Insère les scores dans la table Business en lots."""
-    parametres = _parametres_snowflake(os.environ if environ is None else environ)
+    if environ is None:
+        try:
+            from dotenv import load_dotenv
+        except ImportError as exc:
+            raise RuntimeError(
+                "python-dotenv est indisponible; vérifiez requirements.txt."
+            ) from exc
+        load_dotenv(PROJECT_ROOT / ".env", override=False)
+        environ = os.environ
+    parametres = _parametres_snowflake(environ)
     try:
         import snowflake.connector
     except ImportError as exc:

@@ -1,0 +1,130 @@
+table SCORES_CHURN
+	lineageTag: 6356f2fa-0d7b-4ce0-9462-b1e3ee9c3e55
+
+	measure 'Contrats scorés' = DISTINCTCOUNT('SCORES_CHURN'[CONTRAT_CLIENT])
+		formatString: #,0
+		lineageTag: c27341c2-91d2-48cb-8452-8d428d60dd24
+
+	measure 'Risque moyen' = AVERAGE('SCORES_CHURN'[PROBA_CHURN])
+		formatString: 0.0%
+		lineageTag: a3f22b64-98d1-457a-b7a1-82fbf21f52f1
+
+	measure 'Contrats risque élevé' = CALCULATE([Contrats scorés], 'SCORES_CHURN'[SEGMENT_RISQUE] = "élevé")
+		formatString: #,0
+		lineageTag: 82d077b7-c4a5-43bc-9c4a-33129a931a70
+
+	measure 'Part risque élevé' = DIVIDE([Contrats risque élevé], [Contrats scorés])
+		formatString: 0.0%
+		lineageTag: 16c3dba7-14fb-4bfc-a9e1-9c840211c0aa
+
+	column CONTRAT_CLIENT
+		dataType: string
+		lineageTag: 0b9fa580-459c-4425-9233-5680c2e6e90c
+		summarizeBy: none
+		sourceColumn: CONTRAT_CLIENT
+
+		annotation SummarizationSetBy = Automatic
+
+	column PROBA_CHURN
+		dataType: double
+		formatString: 0.0%
+		lineageTag: 175f86dc-1965-4fad-853a-8ab125993513
+		summarizeBy: none
+		sourceColumn: PROBA_CHURN
+
+		annotation SummarizationSetBy = Automatic
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column SEGMENT_RISQUE
+		dataType: string
+		lineageTag: a419c4c6-e9e2-4904-a3ef-bffae707329a
+		summarizeBy: none
+		sourceColumn: SEGMENT_RISQUE
+
+		annotation SummarizationSetBy = Automatic
+
+	column DATE_CALCUL
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 7863fa65-234b-407f-a0fd-418c0f1dfd2b
+		summarizeBy: none
+		sourceColumn: DATE_CALCUL
+
+		annotation SummarizationSetBy = Automatic
+
+	column OFFRE_COMMERCIAL
+		dataType: string
+		lineageTag: e1e32f0b-5196-4b5c-90ab-51029605f472
+		summarizeBy: none
+		sourceColumn: OFFRE_COMMERCIAL
+
+		annotation SummarizationSetBy = Automatic
+
+	column SEGMENT_CLIENT
+		dataType: string
+		lineageTag: 980c81fb-a2c2-41e6-b938-d3c717be6a85
+		summarizeBy: none
+		sourceColumn: SEGMENT_CLIENT
+
+		annotation SummarizationSetBy = Automatic
+
+	partition SCORES_CHURN = m
+		mode: import
+		source =
+			let
+				ScoresCsv = Csv.Document(
+					File.Contents("C:\Users\dmed8\OneDrive\Bureau\telecom bi project\data\processed\scores_churn.csv"),
+					[Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+				),
+				ScoresHeaders = Table.PromoteHeaders(ScoresCsv, [PromoteAllScalars = true]),
+				ScoresTyped = Table.TransformColumnTypes(
+					ScoresHeaders,
+					{
+						{"CONTRAT_CLIENT", type text},
+						{"PROBA_CHURN", type number},
+						{"SEGMENT_RISQUE", type text},
+						{"DATE_CALCUL", type date}
+					},
+					"en-US"
+				),
+				FeaturesCsv = Csv.Document(
+					File.Contents("C:\Users\dmed8\OneDrive\Bureau\telecom bi project\data\processed\table_apprentissage.csv"),
+					[Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+				),
+				FeaturesHeaders = Table.PromoteHeaders(FeaturesCsv, [PromoteAllScalars = true]),
+				FeaturesTyped = Table.TransformColumnTypes(
+					FeaturesHeaders,
+					{
+						{"CONTRAT_CLIENT", type text},
+						{"OFFRE_COMMERCIAL", type text},
+						{"SEGMENT_CLIENT", type text}
+					},
+					"en-US"
+				),
+				Joined = Table.NestedJoin(
+					ScoresTyped,
+					{"CONTRAT_CLIENT"},
+					FeaturesTyped,
+					{"CONTRAT_CLIENT"},
+					"Profil",
+					JoinKind.LeftOuter
+				),
+				Expanded = Table.ExpandTableColumn(
+					Joined,
+					"Profil",
+					{"OFFRE_COMMERCIAL", "SEGMENT_CLIENT"},
+					{"OFFRE_COMMERCIAL", "SEGMENT_CLIENT"}
+				),
+				Selected = Table.SelectColumns(
+					Expanded,
+					{
+						"CONTRAT_CLIENT",
+						"PROBA_CHURN",
+						"SEGMENT_RISQUE",
+						"DATE_CALCUL",
+						"OFFRE_COMMERCIAL",
+						"SEGMENT_CLIENT"
+					}
+				)
+			in
+				Selected

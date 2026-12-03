@@ -1,0 +1,59 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
+  "name": "contrats_scores",
+  "position": {
+    "x": 30,
+    "y": 25,
+    "z": 1,
+    "height": 95,
+    "width": 265,
+    "tabOrder": 1
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SCORES_CHURN"
+                    }
+                  },
+                  "Property": "Contrats scorés"
+                }
+              },
+              "queryRef": "SCORES_CHURN.Contrats scorés",
+              "nativeQueryRef": "Contrats scorés"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Contrats scorés'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

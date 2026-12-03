@@ -1,0 +1,59 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
+  "name": "risque_moyen",
+  "position": {
+    "x": 320,
+    "y": 25,
+    "z": 2,
+    "height": 95,
+    "width": 265,
+    "tabOrder": 2
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SCORES_CHURN"
+                    }
+                  },
+                  "Property": "Risque moyen"
+                }
+              },
+              "queryRef": "SCORES_CHURN.Risque moyen",
+              "nativeQueryRef": "Risque moyen"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Risque moyen'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

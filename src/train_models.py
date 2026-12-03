@@ -9,7 +9,7 @@ from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassif
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import f1_score, make_scorer, precision_score, recall_score
-from sklearn.model_selection import StratifiedKFold, cross_validate
+from sklearn.model_selection import StratifiedKFold, cross_validate, train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
@@ -18,6 +18,8 @@ CHEMIN_TABLE = PROJECT_ROOT / "data" / "processed" / "table_apprentissage.csv"
 CHEMIN_MODELE = PROJECT_ROOT / "models" / "best_churn_model.joblib"
 GRAINE_ALEATOIRE = 42
 N_FOLDS = 5
+TAILLE_TEST = 0.2
+PART_VALIDATION = 0.25
 
 
 def _charger_donnees(chemin: str | Path) -> tuple[pd.DataFrame, pd.Series]:
@@ -47,6 +49,35 @@ def _charger_donnees(chemin: str | Path) -> tuple[pd.DataFrame, pd.Series]:
     if X.empty:
         raise ValueError("Aucun prédicteur disponible dans la table.")
     return X, y
+
+
+def separer_donnees(
+    X: pd.DataFrame,
+    y: pd.Series,
+) -> tuple[
+    pd.DataFrame,
+    pd.DataFrame,
+    pd.DataFrame,
+    pd.Series,
+    pd.Series,
+    pd.Series,
+]:
+    """Crée les partitions stratifiées train, validation et test (60/20/20)."""
+    X_train_validation, X_test, y_train_validation, y_test = train_test_split(
+        X,
+        y,
+        test_size=TAILLE_TEST,
+        random_state=GRAINE_ALEATOIRE,
+        stratify=y,
+    )
+    X_train, X_validation, y_train, y_validation = train_test_split(
+        X_train_validation,
+        y_train_validation,
+        test_size=PART_VALIDATION,
+        random_state=GRAINE_ALEATOIRE + 1,
+        stratify=y_train_validation,
+    )
+    return X_train, X_validation, X_test, y_train, y_validation, y_test
 
 
 def _creer_pipeline(
@@ -123,11 +154,12 @@ def entrainer_et_comparer(
     chemin_modele: str | Path = CHEMIN_MODELE,
     n_folds: int = N_FOLDS,
 ) -> tuple[pd.DataFrame, str, Path]:
-    """Évalue les pipelines puis sauvegarde le meilleur selon l'AUC moyenne."""
+    """Sélectionne par validation croisée sur train puis sauvegarde le meilleur."""
     X, y = _charger_donnees(chemin_table)
-    if y.value_counts().min() < n_folds:
+    X_train, _, _, y_train, _, _ = separer_donnees(X, y)
+    if y_train.value_counts().min() < n_folds:
         raise ValueError(
-            f"La classe minoritaire doit avoir au moins {n_folds} contrats "
+            f"La classe minoritaire de train doit avoir au moins {n_folds} contrats "
             "pour la validation croisée stratifiée."
         )
 
@@ -153,8 +185,8 @@ def entrainer_et_comparer(
     for nom, pipeline in modeles.items():
         resultat = cross_validate(
             pipeline,
-            X,
-            y,
+            X_train,
+            y_train,
             cv=validation,
             scoring=scores,
             n_jobs=1,
@@ -171,7 +203,7 @@ def entrainer_et_comparer(
         "AUC_MOYEN", ascending=False
     ).reset_index(drop=True)
     meilleur_nom = comparaison.loc[0, "MODELE"]
-    meilleur_pipeline = modeles[meilleur_nom].fit(X, y)
+    meilleur_pipeline = modeles[meilleur_nom].fit(X_train, y_train)
 
     chemin_modele = Path(chemin_modele)
     chemin_modele.parent.mkdir(parents=True, exist_ok=True)
