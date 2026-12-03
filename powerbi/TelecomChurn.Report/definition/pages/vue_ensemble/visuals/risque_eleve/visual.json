@@ -1,0 +1,59 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
+  "name": "risque_eleve",
+  "position": {
+    "x": 610,
+    "y": 25,
+    "z": 3,
+    "height": 95,
+    "width": 265,
+    "tabOrder": 3
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SCORES_CHURN"
+                    }
+                  },
+                  "Property": "Contrats risque élevé"
+                }
+              },
+              "queryRef": "SCORES_CHURN.Contrats risque élevé",
+              "nativeQueryRef": "Contrats risque élevé"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Contrats à risque élevé'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

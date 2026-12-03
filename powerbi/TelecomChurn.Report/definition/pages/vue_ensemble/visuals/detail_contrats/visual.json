@@ -1,0 +1,142 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
+  "name": "detail_contrats",
+  "position": {
+    "x": 525,
+    "y": 215,
+    "z": 7,
+    "height": 465,
+    "width": 725,
+    "tabOrder": 7
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SCORES_CHURN"
+                    }
+                  },
+                  "Property": "CONTRAT_CLIENT"
+                }
+              },
+              "queryRef": "SCORES_CHURN.CONTRAT_CLIENT"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SCORES_CHURN"
+                    }
+                  },
+                  "Property": "SEGMENT_RISQUE"
+                }
+              },
+              "queryRef": "SCORES_CHURN.SEGMENT_RISQUE"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SCORES_CHURN"
+                    }
+                  },
+                  "Property": "PROBA_CHURN"
+                }
+              },
+              "queryRef": "SCORES_CHURN.PROBA_CHURN",
+              "format": "0.0%"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SCORES_CHURN"
+                    }
+                  },
+                  "Property": "OFFRE_COMMERCIAL"
+                }
+              },
+              "queryRef": "SCORES_CHURN.OFFRE_COMMERCIAL"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SCORES_CHURN"
+                    }
+                  },
+                  "Property": "SEGMENT_CLIENT"
+                }
+              },
+              "queryRef": "SCORES_CHURN.SEGMENT_CLIENT"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SCORES_CHURN"
+                    }
+                  },
+                  "Property": "DATE_CALCUL"
+                }
+              },
+              "queryRef": "SCORES_CHURN.DATE_CALCUL"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "SCORES_CHURN"
+                  }
+                },
+                "Property": "PROBA_CHURN"
+              }
+            },
+            "direction": "Descending"
+          }
+        ],
+        "isDefaultSort": true
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Scores par contrat - identifiants confidentiels'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
