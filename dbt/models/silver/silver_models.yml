@@ -1,0 +1,169 @@
+version: 2
+
+models:
+  - name: silver_clients
+    description: Dernier état de chaque contrat PARC enrichi de sa dernière activation observée.
+    columns:
+      - name: contract_client
+        description: Identifiant du contrat client.
+        tests:
+          - not_null
+          - unique
+      - name: commercial_offer
+        description: Offre commerciale du contrat issue de PARC.
+      - name: customer_segment
+        description: Segment de clientèle issu de PARC.
+      - name: status
+        description: Statut courant du contrat, A, S ou D.
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["A", "S", "D"]
+      - name: activation_timestamp
+        description: Horodatage d'activation; une date sans heure est ramenée à minuit technique.
+      - name: last_activation_month
+        description: Mois de la dernière activation USSD observée.
+      - name: last_activation_offer
+        description: Offre de la dernière activation USSD observée.
+      - name: last_ussd_service_code
+        description: Code du dernier service USSD observé.
+      - name: last_ussd_service
+        description: Dernier service USSD observé.
+      - name: last_ussd_option
+        description: Dernière option USSD observée.
+      - name: last_activation_count
+        description: Nombre d'activations de l'événement USSD le plus récent.
+      - name: last_activation_cost
+        description: Coût de l'événement USSD le plus récent.
+  - name: silver_data
+    description: Consommation mensuelle typée, après résolution des événements CDC.
+    columns:
+      - name: source_id
+        description: Identifiant technique de la ligne source.
+        tests:
+          - not_null
+          - unique
+      - name: contract_client
+        description: Identifiant du contrat client.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('silver_clients')
+                field: contract_client
+              config:
+                severity: warn
+      - name: usage_month
+        description: Premier jour du mois de consommation.
+      - name: offer
+        description: Offre associée à la consommation.
+      - name: traffic_type
+        description: Code ou libellé de type de trafic source.
+      - name: taxation
+        description: Taxation source.
+      - name: call_network
+        description: Réseau d'appel source.
+      - name: unit_count
+        description: Nombre d'unités consommées.
+      - name: volume
+        description: Volume source typé; unité à confirmer.
+      - name: total_cost
+        description: Coût total source.
+  - name: silver_activations
+    description: Activations USSD typées et dédupliquées par identifiant source.
+    columns:
+      - name: source_id
+        description: Identifiant technique de la ligne source.
+        tests:
+          - not_null
+          - unique
+      - name: contract_client
+        description: Identifiant du contrat client.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('silver_clients')
+                field: contract_client
+              config:
+                severity: warn
+      - name: offer
+        description: Offre associée à l'activation.
+      - name: ussd_service_code
+        description: Code source du service USSD.
+      - name: ussd_service
+        description: Libellé du service USSD.
+      - name: ussd_service_option
+        description: Libellé de l'option du service.
+      - name: activation_count
+        description: Nombre d'activations source.
+      - name: total_cost
+        description: Coût TTC source, NULL si absent.
+      - name: activation_month
+        description: Premier jour du mois source, ou NULL si le mois manque.
+  - name: silver_refills
+    description: Recharges typées et dédupliquées par identifiant source.
+    columns:
+      - name: source_id
+        description: Identifiant technique de la ligne source.
+        tests:
+          - not_null
+          - unique
+      - name: contract_client
+        description: Identifiant du contrat client.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('silver_clients')
+                field: contract_client
+              config:
+                severity: warn
+      - name: refill_month
+        description: Premier jour du mois de recharge.
+      - name: commercial_offer
+        description: Offre commerciale de recharge.
+      - name: refill_type
+        description: Type source de recharge.
+      - name: refill_count
+        description: Nombre de recharges source.
+      - name: refill_amount
+        description: Montant source des recharges.
+      - name: refill_bonus_amount
+        description: Bonus source, unité à confirmer pour les recharges électroniques Data.
+  - name: silver_trafic
+    description: Trafic typé; les durées manquantes restent NULL.
+    columns:
+      - name: source_id
+        description: Identifiant technique de la ligne source.
+        tests:
+          - not_null
+          - unique
+      - name: contract_client
+        description: Identifiant du contrat client.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('silver_clients')
+                field: contract_client
+              config:
+                severity: warn
+      - name: traffic_month
+        description: Premier jour du mois de trafic.
+      - name: offer
+        description: Offre source associée au trafic.
+      - name: traffic_type_code
+        description: Code source du type de trafic.
+      - name: taxation
+        description: Taxation source.
+      - name: call_network
+        description: Réseau d'appel source.
+      - name: traffic_destination
+        description: Destination source du trafic.
+      - name: call_count
+        description: Nombre d'appels ou d'événements.
+      - name: call_duration
+        description: Durée de l'appel; NULL lorsque la source est vide, notamment pour certains SMS.
+      - name: total_cost
+        description: Coût TTC source.

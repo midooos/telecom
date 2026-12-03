@@ -2,7 +2,7 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "1. Stack: démarrer (Postgres, Kafka, Debezium, MinIO)",
+      "label": "1. Stack: démarrer (Postgres, Kafka, Debezium, S3Mock)",
       "type": "shell",
       "command": "docker compose up -d",
       "problemMatcher": []

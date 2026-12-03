@@ -3,7 +3,7 @@
 .PHONY: help up airflow ps logs down reset
 
 help:
-	@echo "make up       - démarre Postgres, Kafka, Debezium, MinIO"
+	@echo "make up       - démarre Postgres, Kafka, Debezium, S3Mock"
 	@echo "make airflow  - démarre aussi Airflow (http://localhost:8081, admin/admin)"
 	@echo "make ps       - état des conteneurs"
 	@echo "make logs     - logs de tous les services"

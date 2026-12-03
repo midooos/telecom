@@ -72,7 +72,7 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-      - run: pip install "dbt-snowflake>=1.8,<1.10"
+      - run: pip install "dbt-snowflake>=1.10,<1.11"
       - run: dbt parse --project-dir dbt --profiles-dir dbt
 
   dbt-build:
@@ -110,7 +110,7 @@ jobs:
           cache: pip
       - name: Installer dbt
         if: steps.secrets.outputs.ready == 'true'
-        run: pip install "dbt-snowflake>=1.8,<1.10"
+        run: pip install "dbt-snowflake>=1.10,<1.11"
       - name: dbt build
         if: steps.secrets.outputs.ready == 'true'
         run: dbt build --project-dir dbt --profiles-dir dbt

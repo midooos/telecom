@@ -1,0 +1,123 @@
+version: 2
+
+sources:
+  - name: telecom_raw
+    description: Tables RAW chargées depuis les événements Debezium.
+    database: TELECOM_CHURN
+    schema: RAW
+    tables:
+      - name: RAW_PARC
+        description: Dernier état CDC des contrats et clients.
+        columns:
+          - name: CONTRAT_CLIENT
+            description: Identifiant du contrat client.
+          - name: OFFRE_COMMERCIAL
+            description: Offre commerciale du contrat.
+          - name: DESC_SEGMENT_CLIENT
+            description: Segment de clientèle.
+          - name: DATE_ACTIVATION
+            description: Date d'activation, avec ou sans heure.
+          - name: STATUT
+            description: Statut source A, S ou D.
+          - name: _OP
+            description: Opération Debezium.
+          - name: _TS_MS
+            description: Horodatage de l'événement CDC en millisecondes.
+          - name: _LOADED_AT
+            description: Date de chargement dans Snowflake.
+      - name: RAW_DATA
+        description: Consommation télécom par contrat et mois.
+        columns:
+          - name: CONTRAT_CLIENT
+            description: Identifiant du contrat client.
+          - name: MOIS_YEAR
+            description: Mois source au format mm/aaaa.
+          - name: NBRE
+            description: Nombre d'unités consommées.
+          - name: VOLUME
+            description: Volume source, unité à confirmer.
+          - name: COUT_TOTAL
+            description: Coût total source.
+          - name: _SOURCE_ID
+            description: Clé technique générée dans Postgres pour les événements.
+          - name: _OP
+            description: Opération Debezium.
+          - name: _TS_MS
+            description: Horodatage de l'événement CDC en millisecondes.
+          - name: _LOADED_AT
+            description: Date de chargement dans Snowflake.
+      - name: RAW_ACTIVATION
+        description: Activations USSD par contrat et mois.
+        columns:
+          - name: CONTRAT_CLIENT
+            description: Identifiant du contrat client.
+          - name: MOIS_YEAR
+            description: Mois source au format mm/aaaa, parfois vide.
+          - name: OFFRE
+            description: Offre associée à l'activation.
+          - name: CODE_USSD_SERVICE
+            description: Code du service USSD.
+          - name: USSD_SERVICE
+            description: Nom du service USSD.
+          - name: USSD_SERVICE_OPTION
+            description: Option du service USSD.
+          - name: NBR_ACTIVATION
+            description: Nombre d'activations.
+          - name: COUT_TTC
+            description: Coût TTC de l'activation, parfois vide.
+          - name: _SOURCE_ID
+            description: Clé technique générée dans Postgres pour les événements.
+          - name: _OP
+            description: Opération Debezium.
+          - name: _TS_MS
+            description: Horodatage de l'événement CDC en millisecondes.
+          - name: _LOADED_AT
+            description: Date de chargement dans Snowflake.
+      - name: RAW_REFILL
+        description: Recharges par contrat, mois, offre et type.
+        columns:
+          - name: CONTRAT_CLIENT
+            description: Identifiant du contrat client.
+          - name: MOIS_YEAR
+            description: Mois source au format mm/aaaa.
+          - name: OFFRE_COMMERCIAL
+            description: Offre commerciale de la recharge.
+          - name: TYPE_RECHARGE
+            description: Type de recharge.
+          - name: NBR_RECHARGE
+            description: Nombre de recharges.
+          - name: MONTANT_RECHARGE
+            description: Montant des recharges.
+          - name: MONTANT_BONUS_RECHARGE
+            description: Montant du bonus.
+          - name: _SOURCE_ID
+            description: Clé technique générée dans Postgres pour les événements.
+          - name: _OP
+            description: Opération Debezium.
+          - name: _TS_MS
+            description: Horodatage de l'événement CDC en millisecondes.
+          - name: _LOADED_AT
+            description: Date de chargement dans Snowflake.
+      - name: RAW_TRAFIC
+        description: Appels, SMS et trafic par contrat et mois.
+        columns:
+          - name: CONTRAT_CLIENT
+            description: Identifiant du contrat client.
+          - name: MOIS_YEAR
+            description: Mois source au format mm/aaaa.
+          - name: CODE_TYPE_TRAFIC
+            description: Code de type de trafic.
+          - name: NBR_APPEL
+            description: Nombre d'appels ou d'événements.
+          - name: DUREE_APPEL
+            description: Durée, vide pour certains SMS.
+          - name: COUT_TTC
+            description: Coût TTC.
+          - name: _SOURCE_ID
+            description: Clé technique générée dans Postgres pour les événements.
+          - name: _OP
+            description: Opération Debezium.
+          - name: _TS_MS
+            description: Horodatage de l'événement CDC en millisecondes.
+          - name: _LOADED_AT
+            description: Date de chargement dans Snowflake.

@@ -16,7 +16,7 @@
     "table.include.list": "public.data_parc,public.data_data,public.data_activation,public.data_refill,public.data_trafic",
     "snapshot.mode": "initial",
     "tombstones.on.delete": "true",
-    "decimal.handling.mode": "precise",
+    "decimal.handling.mode": "string",
     "time.precision.mode": "adaptive_time_microseconds"
   }
 }
