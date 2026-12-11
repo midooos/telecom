@@ -33,6 +33,7 @@ table SCORES_CHURN
 		sourceColumn: PROBA_CHURN
 
 		annotation SummarizationSetBy = Automatic
+
 		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
 	column SEGMENT_RISQUE
@@ -51,6 +52,8 @@ table SCORES_CHURN
 		sourceColumn: DATE_CALCUL
 
 		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	column OFFRE_COMMERCIAL
 		dataType: string
@@ -71,60 +74,61 @@ table SCORES_CHURN
 	partition SCORES_CHURN = m
 		mode: import
 		source =
-			let
-				ScoresCsv = Csv.Document(
-					File.Contents("C:\Users\dmed8\OneDrive\Bureau\telecom bi project\data\processed\scores_churn.csv"),
-					[Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
-				),
-				ScoresHeaders = Table.PromoteHeaders(ScoresCsv, [PromoteAllScalars = true]),
-				ScoresTyped = Table.TransformColumnTypes(
-					ScoresHeaders,
-					{
-						{"CONTRAT_CLIENT", type text},
-						{"PROBA_CHURN", type number},
-						{"SEGMENT_RISQUE", type text},
-						{"DATE_CALCUL", type date}
-					},
-					"en-US"
-				),
-				FeaturesCsv = Csv.Document(
-					File.Contents("C:\Users\dmed8\OneDrive\Bureau\telecom bi project\data\processed\table_apprentissage.csv"),
-					[Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
-				),
-				FeaturesHeaders = Table.PromoteHeaders(FeaturesCsv, [PromoteAllScalars = true]),
-				FeaturesTyped = Table.TransformColumnTypes(
-					FeaturesHeaders,
-					{
-						{"CONTRAT_CLIENT", type text},
-						{"OFFRE_COMMERCIAL", type text},
-						{"SEGMENT_CLIENT", type text}
-					},
-					"en-US"
-				),
-				Joined = Table.NestedJoin(
-					ScoresTyped,
-					{"CONTRAT_CLIENT"},
-					FeaturesTyped,
-					{"CONTRAT_CLIENT"},
-					"Profil",
-					JoinKind.LeftOuter
-				),
-				Expanded = Table.ExpandTableColumn(
-					Joined,
-					"Profil",
-					{"OFFRE_COMMERCIAL", "SEGMENT_CLIENT"},
-					{"OFFRE_COMMERCIAL", "SEGMENT_CLIENT"}
-				),
-				Selected = Table.SelectColumns(
-					Expanded,
-					{
-						"CONTRAT_CLIENT",
-						"PROBA_CHURN",
-						"SEGMENT_RISQUE",
-						"DATE_CALCUL",
-						"OFFRE_COMMERCIAL",
-						"SEGMENT_CLIENT"
-					}
-				)
-			in
-				Selected
+				let
+					ScoresCsv = Csv.Document(
+						File.Contents("C:\Users\dmed8\OneDrive\Bureau\telecom bi project\data\processed\scores_churn.csv"),
+						[Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+					),
+					ScoresHeaders = Table.PromoteHeaders(ScoresCsv, [PromoteAllScalars = true]),
+					ScoresTyped = Table.TransformColumnTypes(
+						ScoresHeaders,
+						{
+							{"CONTRAT_CLIENT", type text},
+							{"PROBA_CHURN", type number},
+							{"SEGMENT_RISQUE", type text},
+							{"DATE_CALCUL", type date}
+						},
+						"en-US"
+					),
+					FeaturesCsv = Csv.Document(
+						File.Contents("C:\Users\dmed8\OneDrive\Bureau\telecom bi project\data\processed\table_apprentissage.csv"),
+						[Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+					),
+					FeaturesHeaders = Table.PromoteHeaders(FeaturesCsv, [PromoteAllScalars = true]),
+					FeaturesTyped = Table.TransformColumnTypes(
+						FeaturesHeaders,
+						{
+							{"CONTRAT_CLIENT", type text},
+							{"OFFRE_COMMERCIAL", type text},
+							{"SEGMENT_CLIENT", type text}
+						},
+						"en-US"
+					),
+					Joined = Table.NestedJoin(
+						ScoresTyped,
+						{"CONTRAT_CLIENT"},
+						FeaturesTyped,
+						{"CONTRAT_CLIENT"},
+						"Profil",
+						JoinKind.LeftOuter
+					),
+					Expanded = Table.ExpandTableColumn(
+						Joined,
+						"Profil",
+						{"OFFRE_COMMERCIAL", "SEGMENT_CLIENT"},
+						{"OFFRE_COMMERCIAL", "SEGMENT_CLIENT"}
+					),
+					Selected = Table.SelectColumns(
+						Expanded,
+						{
+							"CONTRAT_CLIENT",
+							"PROBA_CHURN",
+							"SEGMENT_RISQUE",
+							"DATE_CALCUL",
+							"OFFRE_COMMERCIAL",
+							"SEGMENT_CLIENT"
+						}
+					)
+				in
+					Selected
+

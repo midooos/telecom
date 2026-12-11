@@ -1,5 +1,4 @@
-# Raccourcis (macOS / Linux / WSL). Sous Windows sans make : utiliser les tâches VS Code
-# (Ctrl+Shift+P -> "Tasks: Run Task") qui exécutent les mêmes commandes.
+
 .PHONY: help up airflow ps logs down reset
 
 help:
