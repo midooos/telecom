@@ -7,6 +7,10 @@ model Model
 		returnErrorValuesAsNull
 
 annotation __PBI_TimeIntelligenceEnabled = 0
+
 annotation PBI_QueryOrder = ["SCORES_CHURN"]
 
+annotation PBI_ProTooling = ["DevMode"]
+
 ref table SCORES_CHURN
+
